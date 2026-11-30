@@ -295,25 +295,54 @@ namespace SIGERE.Views
             lblMensaje.Text = "";
         }
 
-        private void BtnIngresar_Click(object sender, EventArgs e)
+private void BtnIngresar_Click(object sender, EventArgs e)
+{
+    string user = txtUsuario.Text.Trim();
+    string pass = txtPassword.Text.Trim();
+    var resultado = controller.IniciarSesion(user, pass);
+    
+    if (resultado.Exito)
+    {
+        lblMensaje.ForeColor = Color.Green;
+        lblMensaje.Text = resultado.Mensaje;
+        
+        // Obtenemos el rol del usuario autenticado
+        string rolUsuario = resultado.Usuario.Rol;
+
+        MessageBox.Show($"Bienvenido {resultado.Usuario.Nombre} [{rolUsuario}]", "Acceso Concedido", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+        // Control de acceso según el rol (Reglas de negocio de CU3, CU4 y menús)
+        if (rolUsuario == "Almacenista")
         {
-            string user = txtUsuario.Text.Trim();
-            string pass = txtPassword.Text.Trim();
-            var resultado = controller.IniciarSesion(user, pass);
-            if (resultado.Exito)
-            {
-                lblMensaje.ForeColor = Color.Green;
-                lblMensaje.Text = resultado.Mensaje;
-                MessageBox.Show(resultado.Mensaje, "Acceso Concedido", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                txtUsuario.Clear();
-                txtPassword.Clear();
-            }
-            else
-            {
-                lblMensaje.ForeColor = Color.Red;
-                lblMensaje.Text = resultado.Mensaje;
-            }
+            // El almacenista puede abrir el inventario (CU3) o ir a recepción (CU4)
+            Views.InventarioVista vistaInv = new Views.InventarioVista();
+            this.Hide();
+            vistaInv.ShowDialog();
+            this.Close();
         }
+        else if (rolUsuario == "Vendedor")
+        {
+            // El vendedor usa CU3 Consultar disponibilidad y CU1 Registrar venta
+            Views.InventarioVista vistaInv = new Views.InventarioVista();
+            this.Hide();
+            vistaInv.ShowDialog();
+            this.Close();
+        }
+        else if (rolUsuario == "Gerente")
+        {
+            // El gerente tiene acceso total
+            Views.InventarioVista vistaInv = new Views.InventarioVista();
+            this.Hide();
+            vistaInv.ShowDialog();
+            this.Close();
+        }
+    }
+    else
+    {
+        lblMensaje.ForeColor = Color.Red;
+        lblMensaje.Text = resultado.Mensaje;
+    }
+}
 
         private void BtnValidarTel_Click(object sender, EventArgs e)
         {

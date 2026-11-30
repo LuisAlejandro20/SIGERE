@@ -1,0 +1,19 @@
+﻿# Carpetas de compilación y caché de .NET
+bin/
+obj/
+out/
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+
+# Archivos temporales y del sistema
+*.log
+*.tmp
+Thumbs.db
+.DS_Store
