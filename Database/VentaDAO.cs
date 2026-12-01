@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 using SIGERE.Models;
@@ -131,12 +131,6 @@ namespace SIGERE.DataAccess
         public bool ConfirmarCobroYDescontarStock(int idVenta, string metodoPago, string referenciaPago, int idUsuarioCaja, out string mensajeError)
         {
             mensajeError = string.Empty;
-            var detalles = ObtenerDetallesVenta(idVenta);
-            if (detalles.Count == 0)
-            {
-                mensajeError = "La venta no tiene artículos registrados.";
-                return false;
-            }
 
             using SqlConnection conn = ConexionBD.CrearConexion();
             conn.Open();
@@ -144,6 +138,47 @@ namespace SIGERE.DataAccess
 
             try
             {
+                const string sqlPagar = @"
+                    UPDATE Ventas
+                    SET METODO_PAGO = @metodo, REFERENCIA_PAGO = @ref, ESTATUS = 'Pagada'
+                    WHERE idVenta = @idVenta AND ESTATUS = 'Pendiente'";
+
+                using (SqlCommand cmdPagar = new SqlCommand(sqlPagar, conn, tx))
+                {
+                    cmdPagar.Parameters.AddWithValue("@metodo", metodoPago);
+                    cmdPagar.Parameters.AddWithValue("@ref", referenciaPago);
+                    cmdPagar.Parameters.AddWithValue("@idVenta", idVenta);
+                    if (cmdPagar.ExecuteNonQuery() == 0)
+                        throw new InvalidOperationException("La venta ya fue cobrada anteriormente o no existe.");
+                }
+
+                var detalles = new List<DetalleVenta>();
+                const string sqlDetalles = @"
+                    SELECT d.idProducto, p.CLAVE, p.NOMBRE, d.CANTIDAD, d.PRECIO_UNITARIO
+                    FROM DetalleVentas d
+                    INNER JOIN Productos p ON d.idProducto = p.IdProducto
+                    WHERE d.idVenta = @idVenta";
+
+                using (SqlCommand cmdDet = new SqlCommand(sqlDetalles, conn, tx))
+                {
+                    cmdDet.Parameters.AddWithValue("@idVenta", idVenta);
+                    using SqlDataReader dr = cmdDet.ExecuteReader();
+                    while (dr.Read())
+                    {
+                        detalles.Add(new DetalleVenta
+                        {
+                            IdRefaccion = Convert.ToInt32(dr["idProducto"]),
+                            Codigo = dr["CLAVE"].ToString() ?? string.Empty,
+                            Nombre = dr["NOMBRE"].ToString() ?? string.Empty,
+                            Cantidad = Convert.ToInt32(dr["CANTIDAD"]),
+                            PrecioUnitario = Convert.ToDecimal(dr["PRECIO_UNITARIO"])
+                        });
+                    }
+                }
+
+                if (detalles.Count == 0)
+                    throw new InvalidOperationException("La venta no tiene artículos registrados.");
+
                 const string sqlDescontar = @"
                     UPDATE Productos
                     SET EXISTENCIA = EXISTENCIA - @cantidad
@@ -172,20 +207,6 @@ namespace SIGERE.DataAccess
                         cmdMov.Parameters.AddWithValue("@folio", $"VTA-{idVenta}");
                         cmdMov.ExecuteNonQuery();
                     }
-                }
-
-                const string sqlPagar = @"
-                    UPDATE Ventas
-                    SET METODO_PAGO = @metodo, REFERENCIA_PAGO = @ref, ESTATUS = 'Pagada'
-                    WHERE idVenta = @idVenta AND ESTATUS = 'Pendiente'";
-
-                using (SqlCommand cmdPagar = new SqlCommand(sqlPagar, conn, tx))
-                {
-                    cmdPagar.Parameters.AddWithValue("@metodo", metodoPago);
-                    cmdPagar.Parameters.AddWithValue("@ref", referenciaPago);
-                    cmdPagar.Parameters.AddWithValue("@idVenta", idVenta);
-                    if (cmdPagar.ExecuteNonQuery() == 0)
-                        throw new InvalidOperationException("La venta ya fue cobrada anteriormente.");
                 }
 
                 tx.Commit();

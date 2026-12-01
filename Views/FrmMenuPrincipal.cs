@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
@@ -196,6 +196,14 @@ namespace SIGERE.Views
 
             _usuarioController.CerrarSesion();
             this.Close();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            if (SesionUsuario.Instancia.HaySesionActiva)
+                _usuarioController.CerrarSesion();
+
+            base.OnFormClosed(e);
         }
     }
 }

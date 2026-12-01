@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 using SIGERE.Models;
@@ -17,45 +17,62 @@ namespace SIGERE.DataAccess
                 FROM Usuarios
                 WHERE USUARIO = @usuario";
 
-            using SqlConnection connection = ConexionBD.CrearConexion();
-            using SqlCommand command = new SqlCommand(query, connection);
-            command.Parameters.AddWithValue("@usuario", nombreUsuario.Trim());
+            Usuario? usuario = null;
+            bool requiereRehash = false;
 
-            connection.Open();
-            using SqlDataReader reader = command.ExecuteReader();
-
-            if (!reader.Read())
-                return null;
-
-            string passwordAlmacenada = reader["PASSWORD"].ToString() ?? string.Empty;
-            bool credencialesValidas;
-
-            try
+            using (SqlConnection connection = ConexionBD.CrearConexion())
+            using (SqlCommand command = new SqlCommand(query, connection))
             {
-                credencialesValidas = BCrypt.Net.BCrypt.Verify(passwordIngresada, passwordAlmacenada);
+                command.Parameters.AddWithValue("@usuario", nombreUsuario.Trim().ToLowerInvariant());
+
+                connection.Open();
+                using SqlDataReader reader = command.ExecuteReader();
+
+                if (!reader.Read())
+                    return null;
+
+                string passwordAlmacenada = reader["PASSWORD"].ToString() ?? string.Empty;
+                bool credencialesValidas;
+
+                try
+                {
+                    credencialesValidas = BCrypt.Net.BCrypt.Verify(passwordIngresada, passwordAlmacenada);
+                }
+                catch (BCrypt.Net.SaltParseException)
+                {
+                    credencialesValidas = passwordIngresada == passwordAlmacenada;
+                    requiereRehash = credencialesValidas;
+                }
+
+                if (!credencialesValidas)
+                    return null;
+
+                usuario = new Usuario
+                {
+                    IdUsuario = Convert.ToInt32(reader["idUsuario"]),
+                    Nombre = reader["NOMBRE"].ToString() ?? string.Empty,
+                    NombreUsuario = reader["USUARIO"].ToString() ?? string.Empty,
+                    Rol = reader["ROL"].ToString() ?? string.Empty,
+                    CorreoElectronico = reader["CORREO_ELECTRONICO"] != DBNull.Value ? reader["CORREO_ELECTRONICO"].ToString()! : string.Empty,
+                    Telefono = reader["TELEFONO"] != DBNull.Value ? reader["TELEFONO"].ToString()! : string.Empty,
+                    Estatus = reader["ESTATUS"].ToString() ?? "Inactivo",
+                    FechaAlta = Convert.ToDateTime(reader["FECHA_ALTA"])
+                };
             }
-            catch (BCrypt.Net.SaltParseException)
-            {
-                credencialesValidas = passwordIngresada == passwordAlmacenada;
-            }
-
-            if (!credencialesValidas)
-                return null;
-
-            Usuario usuario = new Usuario
-            {
-                IdUsuario = Convert.ToInt32(reader["idUsuario"]),
-                Nombre = reader["NOMBRE"].ToString() ?? string.Empty,
-                NombreUsuario = reader["USUARIO"].ToString() ?? string.Empty,
-                Rol = reader["ROL"].ToString() ?? string.Empty,
-                CorreoElectronico = reader["CORREO_ELECTRONICO"] != DBNull.Value ? reader["CORREO_ELECTRONICO"].ToString()! : string.Empty,
-                Telefono = reader["TELEFONO"] != DBNull.Value ? reader["TELEFONO"].ToString()! : string.Empty,
-                Estatus = reader["ESTATUS"].ToString() ?? "Inactivo",
-                FechaAlta = Convert.ToDateTime(reader["FECHA_ALTA"])
-            };
 
             if (usuario.Estatus != "Activo")
                 throw new UnauthorizedAccessException("Tu cuenta se encuentra inactiva. Contacta al gerente.");
+
+            if (requiereRehash)
+            {
+                const string sqlRehash = "UPDATE Usuarios SET PASSWORD = @Password WHERE idUsuario = @IdUsuario;";
+                using SqlConnection connUpd = ConexionBD.CrearConexion();
+                using SqlCommand cmdUpd = new SqlCommand(sqlRehash, connUpd);
+                cmdUpd.Parameters.AddWithValue("@Password", BCrypt.Net.BCrypt.HashPassword(passwordIngresada, workFactor: 12));
+                cmdUpd.Parameters.AddWithValue("@IdUsuario", usuario.IdUsuario);
+                connUpd.Open();
+                cmdUpd.ExecuteNonQuery();
+            }
 
             return usuario;
         }

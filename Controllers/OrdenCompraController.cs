@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using SIGERE.DataAccess;
@@ -9,6 +9,11 @@ namespace SIGERE.Controllers
 {
     public class OrdenCompraController
     {
+        private static readonly HashSet<string> EstadosValidos = new()
+        {
+            "Pendiente", "Enviada", "Recibida", "Cancelada"
+        };
+
         private readonly IOrdenCompraDAO _dao;
 
         public OrdenCompraController(IOrdenCompraDAO? dao = null)
@@ -40,7 +45,9 @@ namespace SIGERE.Controllers
 
             foreach (var grupo in gruposPorProveedor)
             {
-                OrdenCompra orden = factory.CrearOrden(grupo.Key, idUsuario, grupo.ToList());
+                var items = grupo.ToList();
+                OrdenCompra orden = factory.CrearOrden(grupo.Key, idUsuario, items);
+                orden.NombreProveedor = items[0].NombreProveedor;
                 _dao.RegistrarOrdenConDetalles(orden);
                 generadas.Add(orden);
             }
@@ -52,6 +59,8 @@ namespace SIGERE.Controllers
         {
             if (idOrdenCompra <= 0)
                 throw new ArgumentOutOfRangeException(nameof(idOrdenCompra));
+            if (!EstadosValidos.Contains(nuevoEstado))
+                throw new ArgumentException($"Estado inválido: {nuevoEstado}.");
             return _dao.ActualizarEstadoOrden(idOrdenCompra, nuevoEstado);
         }
     }

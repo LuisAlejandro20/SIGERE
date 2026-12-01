@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -139,16 +139,29 @@ namespace SIGERE.Views
             });
         }
 
-        private void CargarVentas()
+        private void CargarVentas(bool conservarComprobante = false)
         {
             try
             {
                 string estatus = cmbFiltroEstatus.SelectedItem?.ToString() ?? "Pendiente";
-                dgvVentas.DataSource = _controller.ObtenerVentas(estatus);
-                btnCobrar.Enabled = estatus == "Pendiente";
+                var ventas = _controller.ObtenerVentas(estatus);
+
+                dgvVentas.SelectionChanged -= DgvVentas_SelectionChanged;
+                dgvVentas.DataSource = ventas;
+                btnCobrar.Enabled = estatus == "Pendiente" && ventas.Count > 0;
 
                 foreach (string col in new[] { "IdUsuario", "Detalles" })
                     if (dgvVentas.Columns[col] != null) dgvVentas.Columns[col].Visible = false;
+
+                if (!conservarComprobante)
+                {
+                    if (ventas.Count == 0)
+                        txtComprobante.Clear();
+                    else
+                        DgvVentas_SelectionChanged(dgvVentas, EventArgs.Empty);
+                }
+
+                dgvVentas.SelectionChanged += DgvVentas_SelectionChanged;
             }
             catch (Exception ex)
             {
@@ -158,10 +171,21 @@ namespace SIGERE.Views
 
         private void DgvVentas_SelectionChanged(object? sender, EventArgs e)
         {
-            if (dgvVentas.CurrentRow?.DataBoundItem is not Venta v) return;
+            if (dgvVentas.CurrentRow?.DataBoundItem is not Venta v)
+            {
+                txtComprobante.Clear();
+                return;
+            }
 
-            var detalles = _controller.ObtenerDetalles(v.IdVenta);
-            txtComprobante.Text = _controller.GenerarTextoComprobante(v, detalles, v.MetodoPago, v.ReferenciaPago, 0m);
+            try
+            {
+                var detalles = _controller.ObtenerDetalles(v.IdVenta);
+                txtComprobante.Text = _controller.GenerarTextoComprobante(v, detalles, v.MetodoPago, v.ReferenciaPago, 0m);
+            }
+            catch (Exception ex)
+            {
+                txtComprobante.Text = $"No se pudieron cargar los detalles: {ex.Message}";
+            }
         }
 
         private void BtnCobrar_Click(object? sender, EventArgs e)
@@ -182,7 +206,7 @@ namespace SIGERE.Views
                 MessageBox.Show(resultado.Mensaje, "Cobro Exitoso", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 numMontoRecibido.Value = 0;
                 txtReferencia.Clear();
-                CargarVentas();
+                CargarVentas(conservarComprobante: true);
             }
             else
             {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -162,8 +162,7 @@ namespace SIGERE.Views
             if (dgvInventario.CurrentRow?.DataBoundItem is Refaccion r)
             {
                 lblDetalleInfo.Text =
-                    $"Código: {r.Codigo}   |   Nombre: {r.Nombre}   |   Ubicación: {r.Ubicacion}
-" +
+                    $"Código: {r.Codigo}   |   Nombre: {r.Nombre}   |   Ubicación: {r.Ubicacion}{Environment.NewLine}" +
                     $"Precio Venta: {r.PrecioVenta:C2}   |   Existencia: {r.StockActual} (Mínimo: {r.StockMinimo})   |   Estado: {r.EstadoStock}";
             }
         }
@@ -188,9 +187,12 @@ namespace SIGERE.Views
 
         public void AlActualizarInventario(EventoInventario evento)
         {
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return;
+
             if (this.InvokeRequired)
             {
-                this.Invoke(new Action(() => AlActualizarInventario(evento)));
+                this.BeginInvoke(new Action(() => AlActualizarInventario(evento)));
                 return;
             }
 

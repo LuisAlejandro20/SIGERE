@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
+using Microsoft.Data.SqlClient;
 using SIGERE.DataAccess;
 using SIGERE.Models;
 using SIGERE.Patterns.Factory;
@@ -24,15 +25,25 @@ namespace SIGERE.Controllers
                 : new VendedorFactory();
 
             Usuario nuevo = factory.CrearUsuario(nombre, nombreUsuario, password, correo, telefono);
-            return _dao.CrearUsuario(nuevo);
+
+            try
+            {
+                return _dao.CrearUsuario(nuevo);
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            {
+                throw new InvalidOperationException($"El nombre de usuario '{nuevo.NombreUsuario}' ya está registrado.");
+            }
         }
 
         public bool EditarUsuario(int idUsuario, string nombre, string nombreUsuario, string rol, string correo, string telefono, string estatus, string? nuevaPassword)
         {
             if (idUsuario <= 0)
                 throw new ArgumentException("Selecciona un usuario válido para editar.");
-            if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(nombreUsuario))
-                throw new ArgumentException("El nombre y el nombre de usuario son obligatorios.");
+            if (string.IsNullOrWhiteSpace(nombre) || string.IsNullOrWhiteSpace(nombreUsuario) || nombreUsuario.Trim().Length < 4)
+                throw new ArgumentException("El nombre es obligatorio y el usuario debe tener al menos 4 caracteres.");
+            if (!string.IsNullOrWhiteSpace(correo) && !correo.Contains("@"))
+                throw new ArgumentException("El formato del correo electrónico no es válido.");
             if (!string.IsNullOrWhiteSpace(nuevaPassword) && nuevaPassword.Length < 8)
                 throw new ArgumentException("La nueva contraseña debe tener al menos 8 caracteres.");
 
@@ -54,7 +65,17 @@ namespace SIGERE.Controllers
                 Estatus = estatus
             };
 
-            return _dao.ActualizarUsuario(usuarioEditado, nuevaPassword);
+            if (!usuarioEditado.EsInvarianteValido())
+                throw new ArgumentException("El rol o el estatus seleccionado no son válidos.");
+
+            try
+            {
+                return _dao.ActualizarUsuario(usuarioEditado, nuevaPassword);
+            }
+            catch (SqlException ex) when (ex.Number == 2601 || ex.Number == 2627)
+            {
+                throw new InvalidOperationException($"El nombre de usuario '{usuarioEditado.NombreUsuario}' ya pertenece a otra cuenta.");
+            }
         }
 
         public bool EliminarUsuario(int idUsuarioObjetivo)
@@ -72,7 +93,7 @@ namespace SIGERE.Controllers
             {
                 return _dao.EliminarUsuarioFisico(idUsuarioObjetivo);
             }
-            catch (Microsoft.Data.SqlClient.SqlException)
+            catch (SqlException ex) when (ex.Number == 547)
             {
                 return _dao.CambiarEstatusUsuario(idUsuarioObjetivo, "Inactivo");
             }

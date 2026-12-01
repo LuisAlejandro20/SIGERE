@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
@@ -6,11 +6,12 @@ using System.Linq;
 using System.Windows.Forms;
 using SIGERE.Controllers;
 using SIGERE.Models;
+using SIGERE.Patterns.Observer;
 using SIGERE.Patterns.Strategy;
 
 namespace SIGERE.Views
 {
-    public class FrmPuntoVenta : Form
+    public class FrmPuntoVenta : Form, IObservadorInventario
     {
         private readonly VentaController _controller;
         private readonly BindingList<DetalleVenta> _carrito = new BindingList<DetalleVenta>();
@@ -35,6 +36,7 @@ namespace SIGERE.Views
 
             InicializarComponentes();
             CargarCatalogo();
+            InventarioSubject.Instancia.Suscribir(this);
         }
 
         private void InicializarComponentes()
@@ -207,6 +209,26 @@ namespace SIGERE.Views
             {
                 MessageBox.Show(error, "Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        public void AlActualizarInventario(EventoInventario evento)
+        {
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return;
+
+            if (this.InvokeRequired)
+            {
+                this.BeginInvoke(new Action(() => AlActualizarInventario(evento)));
+                return;
+            }
+
+            CargarCatalogo();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            InventarioSubject.Instancia.Desuscribir(this);
+            base.OnFormClosed(e);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -60,6 +60,11 @@ namespace SIGERE.Views
                 AllowUserToAddRows = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 BackgroundColor = Color.White
+            };
+            dgvCriticos.DataError += (s, e) =>
+            {
+                MessageBox.Show("Ingresa un número entero válido en 'CantidadManual'.", "Dato inválido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                e.ThrowException = false;
             };
 
             rdoAutomatico = new RadioButton
@@ -172,6 +177,8 @@ namespace SIGERE.Views
         {
             try
             {
+                dgvCriticos.EndEdit();
+
                 var seleccionadas = new List<RefaccionStockCritico>();
                 foreach (DataGridViewRow row in dgvCriticos.Rows)
                 {
@@ -198,11 +205,18 @@ namespace SIGERE.Views
                 return;
             }
 
-            string estado = cmbNuevoEstado.SelectedItem?.ToString() ?? "Enviada";
-            if (_controller.CambiarEstadoOrden(orden.IdOrdenCompra, estado))
+            try
             {
-                MessageBox.Show($"Orden #{orden.IdOrdenCompra} actualizada a '{estado}'.", "Estado Actualizado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                CargarDatos();
+                string estado = cmbNuevoEstado.SelectedItem?.ToString() ?? "Enviada";
+                if (_controller.CambiarEstadoOrden(orden.IdOrdenCompra, estado))
+                {
+                    MessageBox.Show($"Orden #{orden.IdOrdenCompra} actualizada a '{estado}'.", "Estado Actualizado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    CargarDatos();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"No se pudo actualizar el estado: {ex.Message}", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
     }

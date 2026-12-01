@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using SIGERE.Controllers;
@@ -152,6 +152,7 @@ namespace SIGERE.Views
         private void LimpiarFormulario()
         {
             _idSeleccionado = 0;
+            dgvUsuarios.ClearSelection();
             txtNombre.Clear();
             txtUsuario.Clear();
             txtPassword.Clear();
@@ -169,8 +170,8 @@ namespace SIGERE.Views
                 string rol = cmbRol.SelectedItem?.ToString() ?? "Vendedor";
                 int id = _controller.RegistrarUsuario(txtNombre.Text, txtUsuario.Text, txtPassword.Text, rol, txtCorreo.Text, txtTelefono.Text);
                 MessageBox.Show($"Usuario registrado correctamente (ID #{id}).", "Usuario Creado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                LimpiarFormulario();
                 CargarUsuarios();
+                LimpiarFormulario();
             }
             catch (Exception ex)
             {
@@ -187,8 +188,8 @@ namespace SIGERE.Views
                 if (_controller.EditarUsuario(_idSeleccionado, txtNombre.Text, txtUsuario.Text, rol, txtCorreo.Text, txtTelefono.Text, estatus, txtPassword.Text))
                 {
                     MessageBox.Show("Datos del usuario actualizados correctamente.", "Actualizado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    LimpiarFormulario();
                     CargarUsuarios();
+                    LimpiarFormulario();
                 }
             }
             catch (Exception ex)
@@ -213,8 +214,8 @@ namespace SIGERE.Views
                 if (_controller.EliminarUsuario(_idSeleccionado))
                 {
                     MessageBox.Show("Operación realizada sobre el usuario.", "Completado", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    LimpiarFormulario();
                     CargarUsuarios();
+                    LimpiarFormulario();
                 }
             }
             catch (Exception ex)

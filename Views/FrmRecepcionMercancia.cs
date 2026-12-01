@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
@@ -227,9 +227,12 @@ namespace SIGERE.Views
 
         public void AlActualizarInventario(EventoInventario evento)
         {
+            if (this.IsDisposed || !this.IsHandleCreated)
+                return;
+
             if (this.InvokeRequired)
             {
-                this.Invoke(new Action(() => AlActualizarInventario(evento)));
+                this.BeginInvoke(new Action(() => AlActualizarInventario(evento)));
                 return;
             }
 
