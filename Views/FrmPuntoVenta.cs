@@ -23,6 +23,7 @@ namespace SIGERE.Views
         private DataGridView dgvCarrito = null!;
         private ComboBox cmbTipoCliente = null!;
         private Label lblTotales = null!;
+        private Button btnRegresar = null!;
 
         public FrmPuntoVenta()
         {
@@ -55,6 +56,21 @@ namespace SIGERE.Views
                 Location = new Point(18, 15),
                 AutoSize = true
             });
+
+            btnRegresar = new Button
+            {
+                Text = "← &Regresar al Menú",
+                Location = new Point(775, 12),
+                Size = new Size(155, 32),
+                BackColor = Color.FromArgb(30, 58, 138),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnRegresar.FlatAppearance.BorderColor = Color.FromArgb(96, 165, 250);
+            btnRegresar.Click += (s, e) => this.Close();
+            pnlHeader.Controls.Add(btnRegresar);
 
             var lblBus = new Label { Text = "&Buscar Refacción:", Location = new Point(20, 72), AutoSize = true, Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
             txtBuscar = new TextBox { Location = new Point(140, 69), Size = new Size(260, 25), AccessibleName = "Buscar refacción" };

@@ -23,6 +23,7 @@ namespace SIGERE.Views
         private Label lblDetalleInfo = null!;
         private Label lblResumen = null!;
         private Label lblNotificacion = null!;
+        private Button btnRegresar = null!;
 
         public FrmConsultaDisponibilidad()
         {
@@ -49,6 +50,21 @@ namespace SIGERE.Views
                 Location = new Point(18, 15),
                 AutoSize = true
             });
+
+            btnRegresar = new Button
+            {
+                Text = "← &Regresar al Menú",
+                Location = new Point(725, 12),
+                Size = new Size(155, 32),
+                BackColor = Color.FromArgb(30, 58, 138),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnRegresar.FlatAppearance.BorderColor = Color.FromArgb(96, 165, 250);
+            btnRegresar.Click += (s, e) => this.Close();
+            pnlHeader.Controls.Add(btnRegresar);
 
             var lblBuscar = new Label { Text = "&Buscar (Código o Nombre):", Location = new Point(20, 72), AutoSize = true, Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
             txtBuscar = new TextBox { Location = new Point(20, 92), Size = new Size(260, 25), AccessibleName = "Buscar por código o nombre" };

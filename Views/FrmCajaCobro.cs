@@ -52,6 +52,21 @@ namespace SIGERE.Views
                 AutoSize = true
             });
 
+            var btnRegresar = new Button
+            {
+                Text = "← &Regresar al Menú",
+                Location = new Point(755, 12),
+                Size = new Size(155, 32),
+                BackColor = Color.FromArgb(30, 58, 138),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnRegresar.FlatAppearance.BorderColor = Color.FromArgb(96, 165, 250);
+            btnRegresar.Click += (s, e) => this.Close();
+            pnlHeader.Controls.Add(btnRegresar);
+
             var lblFiltro = new Label { Text = "&Mostrar Ventas:", Location = new Point(20, 72), AutoSize = true, Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
             cmbFiltroEstatus = new ComboBox { Location = new Point(130, 69), Size = new Size(150, 25), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbFiltroEstatus.Items.AddRange(new object[] { "Pendiente", "Pagada" });
