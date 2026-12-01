@@ -144,12 +144,7 @@ namespace SIGERE.Views
                     menu.ShowDialog();
                 }
 
-                if (!this.IsDisposed)
-                {
-                    txtUsuario.Clear();
-                    txtUsuario.Focus();
-                    this.Show();
-                }
+                this.Close();
             }
             else
             {

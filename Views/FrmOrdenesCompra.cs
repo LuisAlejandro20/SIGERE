@@ -19,6 +19,7 @@ namespace SIGERE.Views
         private DataGridView dgvOrdenes = null!;
         private ComboBox cmbNuevoEstado = null!;
         private Button btnActualizarEstado = null!;
+        private Button btnRegresar = null!;
 
         public FrmOrdenesCompra()
         {
@@ -30,7 +31,7 @@ namespace SIGERE.Views
         private void InicializarComponentes()
         {
             this.Text = "SIGERE - Órdenes de Compra y Reabastecimiento";
-            this.Size = new Size(960, 620);
+            this.Size = new Size(960, 645);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Color.FromArgb(240, 246, 248);
 
@@ -43,6 +44,21 @@ namespace SIGERE.Views
                 Location = new Point(18, 15),
                 AutoSize = true
             });
+
+            btnRegresar = new Button
+            {
+                Text = "← &Regresar al Menú",
+                Location = new Point(775, 12),
+                Size = new Size(155, 32),
+                BackColor = Color.FromArgb(30, 58, 138),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnRegresar.FlatAppearance.BorderColor = Color.FromArgb(96, 165, 250);
+            btnRegresar.Click += (s, e) => this.Close();
+            pnlHeader.Controls.Add(btnRegresar);
 
             var lblCrit = new Label
             {
@@ -70,7 +86,7 @@ namespace SIGERE.Views
             rdoAutomatico = new RadioButton
             {
                 Text = "Cálculo Automático (Completar hasta Stock Máximo)",
-                Location = new Point(20, 298),
+                Location = new Point(20, 295),
                 AutoSize = true,
                 Checked = true,
                 Font = new Font("Segoe UI", 9F, FontStyle.Bold)
@@ -79,7 +95,7 @@ namespace SIGERE.Views
             rdoManual = new RadioButton
             {
                 Text = "Cantidad Manual (Editar columna 'CantidadManual' en tabla)",
-                Location = new Point(365, 298),
+                Location = new Point(20, 320),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 9F)
             };
@@ -87,8 +103,8 @@ namespace SIGERE.Views
             btnGenerarOrdenes = new Button
             {
                 Text = "&Generar Órdenes por Proveedor",
-                Location = new Point(690, 293),
-                Size = new Size(230, 34),
+                Location = new Point(680, 300),
+                Size = new Size(240, 36),
                 BackColor = Color.FromArgb(31, 111, 178),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
@@ -99,7 +115,7 @@ namespace SIGERE.Views
             var lblHist = new Label
             {
                 Text = "2. Historial de Órdenes de Compra Generadas:",
-                Location = new Point(20, 342),
+                Location = new Point(20, 358),
                 AutoSize = true,
                 Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
                 ForeColor = Color.FromArgb(30, 41, 59)
@@ -107,7 +123,7 @@ namespace SIGERE.Views
 
             dgvOrdenes = new DataGridView
             {
-                Location = new Point(20, 366),
+                Location = new Point(20, 382),
                 Size = new Size(900, 155),
                 ReadOnly = true,
                 AllowUserToAddRows = false,
@@ -116,15 +132,15 @@ namespace SIGERE.Views
                 BackgroundColor = Color.White
             };
 
-            var lblEst = new Label { Text = "&Cambiar Estado de Orden:", Location = new Point(20, 535), AutoSize = true, Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
-            cmbNuevoEstado = new ComboBox { Location = new Point(195, 532), Size = new Size(170, 25), DropDownStyle = ComboBoxStyle.DropDownList };
+            var lblEst = new Label { Text = "&Cambiar Estado de Orden:", Location = new Point(20, 551), AutoSize = true, Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
+            cmbNuevoEstado = new ComboBox { Location = new Point(195, 548), Size = new Size(170, 25), DropDownStyle = ComboBoxStyle.DropDownList };
             cmbNuevoEstado.Items.AddRange(new object[] { "Enviada", "Recibida", "Cancelada" });
             cmbNuevoEstado.SelectedIndex = 0;
 
             btnActualizarEstado = new Button
             {
                 Text = "&Actualizar Estado",
-                Location = new Point(380, 530),
+                Location = new Point(380, 546),
                 Size = new Size(150, 30),
                 BackColor = Color.FromArgb(21, 128, 61),
                 ForeColor = Color.White,
