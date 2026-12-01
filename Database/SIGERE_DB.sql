@@ -49,7 +49,7 @@ GO
 
 -- ============================================================================
 -- 3. TABLA: Productos (CU2 - Inventario, CU3 - Alertas, CU4 - Ventas, CU5 - Compras)
---    * Incluye COSTO_COMPRA y STOCK_MAXIMO
+--    * Incluye UBICACION, COSTO_COMPRA y STOCK_MAXIMO
 -- ============================================================================
 CREATE TABLE Productos (
     IdProducto    INT IDENTITY(1,1) PRIMARY KEY,
@@ -63,6 +63,7 @@ CREATE TABLE Productos (
     EXISTENCIA    INT            NOT NULL DEFAULT 0 CHECK (EXISTENCIA >= 0),
     STOCK_MINIMO  INT            NOT NULL DEFAULT 5 CHECK (STOCK_MINIMO >= 0),
     STOCK_MAXIMO  INT            NOT NULL DEFAULT 50 CHECK (STOCK_MAXIMO >= 1),
+    UBICACION     NVARCHAR(100)  NULL DEFAULT 'Sin asignar',
     IdProveedor   INT            NOT NULL,
     ESTATUS       NVARCHAR(15)   NOT NULL DEFAULT 'Activo' CHECK (ESTATUS IN ('Activo', 'Inactivo')),
 
@@ -78,8 +79,9 @@ CREATE TABLE MovimientosInventario (
     IdMovimiento    INT IDENTITY(1,1) PRIMARY KEY,
     IdProducto      INT           NOT NULL,
     IdUsuario       INT           NOT NULL,
-    TipoMovimiento  NVARCHAR(20)  NOT NULL CHECK (TipoMovimiento IN ('Entrada', 'Salida', 'Ajuste')),
+    TipoMovimiento  NVARCHAR(40)  NOT NULL,
     Cantidad        INT           NOT NULL CHECK (Cantidad > 0),
+    FolioReferencia NVARCHAR(100) NULL,
     Motivo          NVARCHAR(200) NULL,
     FechaMovimiento DATETIME      NOT NULL DEFAULT GETDATE(),
 
@@ -89,32 +91,36 @@ CREATE TABLE MovimientosInventario (
 GO
 
 -- ============================================================================
--- 5. TABLAS: Ventas y DetalleVenta (CU4 - Punto de Venta, CU6 - Reportes)
+-- 5. TABLAS: Ventas y DetalleVentas (CU4 - Punto de Venta, Caja y Comprobantes)
 -- ============================================================================
 CREATE TABLE Ventas (
-    IdVenta     INT IDENTITY(1,1) PRIMARY KEY,
-    FechaVenta  DATETIME      NOT NULL DEFAULT GETDATE(),
-    IdUsuario   INT           NOT NULL,
-    Subtotal    DECIMAL(12,2) NOT NULL CHECK (Subtotal >= 0),
-    IVA         DECIMAL(12,2) NOT NULL CHECK (IVA >= 0),
-    Total       DECIMAL(12,2) NOT NULL CHECK (Total >= 0),
-    MetodoPago  NVARCHAR(30)  NOT NULL DEFAULT 'Efectivo' CHECK (MetodoPago IN ('Efectivo', 'Tarjeta', 'Transferencia')),
-    Estado      NVARCHAR(20)  NOT NULL DEFAULT 'Completada' CHECK (Estado IN ('Completada', 'Cancelada')),
+    idVenta         INT IDENTITY(1,1) PRIMARY KEY,
+    idUsuario       INT           NOT NULL,
+    FECHA_VENTA     DATETIME      NOT NULL DEFAULT GETDATE(),
+    TIPO_CLIENTE    NVARCHAR(60)  NOT NULL DEFAULT 'Público General (0%)',
+    SUBTOTAL        DECIMAL(12,2) NOT NULL CHECK (SUBTOTAL >= 0),
+    DESCUENTO       DECIMAL(12,2) NOT NULL DEFAULT 0 CHECK (DESCUENTO >= 0),
+    TOTAL           DECIMAL(12,2) NOT NULL CHECK (TOTAL >= 0),
+    METODO_PAGO     NVARCHAR(30)  NOT NULL DEFAULT 'Pendiente'
+                    CHECK (METODO_PAGO IN ('Pendiente', 'Efectivo', 'Tarjeta', 'Transferencia')),
+    REFERENCIA_PAGO NVARCHAR(100) NOT NULL DEFAULT '',
+    ESTATUS         NVARCHAR(20)  NOT NULL DEFAULT 'Pendiente'
+                    CHECK (ESTATUS IN ('Pendiente', 'Pagada', 'Cancelada')),
 
-    CONSTRAINT FK_Ventas_Usuarios FOREIGN KEY (IdUsuario) REFERENCES Usuarios(idUsuario)
+    CONSTRAINT FK_Ventas_Usuarios FOREIGN KEY (idUsuario) REFERENCES Usuarios(idUsuario)
 );
 GO
 
-CREATE TABLE DetalleVenta (
-    IdDetalleVenta INT IDENTITY(1,1) PRIMARY KEY,
-    IdVenta        INT           NOT NULL,
-    IdProducto     INT           NOT NULL,
-    Cantidad       INT           NOT NULL CHECK (Cantidad > 0),
-    PrecioUnitario DECIMAL(10,2) NOT NULL CHECK (PrecioUnitario >= 0),
-    Subtotal       DECIMAL(12,2) NOT NULL CHECK (Subtotal >= 0),
+CREATE TABLE DetalleVentas (
+    idDetalleVenta  INT IDENTITY(1,1) PRIMARY KEY,
+    idVenta         INT           NOT NULL,
+    idProducto      INT           NOT NULL,
+    CANTIDAD        INT           NOT NULL CHECK (CANTIDAD > 0),
+    PRECIO_UNITARIO DECIMAL(10,2) NOT NULL CHECK (PRECIO_UNITARIO >= 0),
+    SUBTOTAL        DECIMAL(12,2) NOT NULL CHECK (SUBTOTAL >= 0),
 
-    CONSTRAINT FK_DetVenta_Ventas    FOREIGN KEY (IdVenta)    REFERENCES Ventas(IdVenta),
-    CONSTRAINT FK_DetVenta_Productos FOREIGN KEY (IdProducto) REFERENCES Productos(IdProducto)
+    CONSTRAINT FK_DetVenta_Ventas    FOREIGN KEY (idVenta)    REFERENCES Ventas(idVenta),
+    CONSTRAINT FK_DetVenta_Productos FOREIGN KEY (idProducto) REFERENCES Productos(IdProducto)
 );
 GO
 
@@ -126,7 +132,8 @@ CREATE TABLE OrdenesCompra (
     FechaCreacion DATETIME      NOT NULL DEFAULT GETDATE(),
     IdProveedor   INT           NOT NULL,
     IdUsuario     INT           NOT NULL,
-    Estado        NVARCHAR(20)  NOT NULL DEFAULT 'Pendiente' CHECK (Estado IN ('Pendiente', 'Enviada', 'Recibida', 'Cancelada')),
+    Estado        NVARCHAR(20)  NOT NULL DEFAULT 'Pendiente'
+                  CHECK (Estado IN ('Pendiente', 'Enviada', 'Recibida', 'Cancelada')),
     Total         DECIMAL(12,2) NOT NULL CHECK (Total >= 0),
 
     CONSTRAINT FK_OrdenCompra_Proveedores FOREIGN KEY (IdProveedor) REFERENCES Proveedores(IdProveedor),
@@ -151,12 +158,12 @@ GO
 -- 7. DATOS INICIALES DE PRUEBA
 -- ============================================================================
 
--- Usuarios iniciales (Contraseña en texto plano para ambos: "Admin1234")
--- Hash generado con BCrypt (workFactor 12)
+-- Contraseña inicial para ambos: "Admin1234"
+-- UsuarioDAO migra automáticamente la contraseña a hash BCrypt en el primer inicio de sesión.
 INSERT INTO Usuarios (NOMBRE, USUARIO, PASSWORD, ROL, CORREO_ELECTRONICO, TELEFONO, ESTATUS)
 VALUES
-('Administrador General', 'admin',    '$2a$12$KIX0y2b3n4m5p6q7r8s9tOe3J4k5L6m7N8o9P0q1R2s3T4u5V6w7X', 'Gerente',  'admin@sigere.com',    '6621002030', 'Activo'),
-('Carlos Vendedor',       'vendedor', '$2a$12$KIX0y2b3n4m5p6q7r8s9tOe3J4k5L6m7N8o9P0q1R2s3T4u5V6w7X', 'Vendedor', 'ventas@sigere.com',   '6621002031', 'Activo');
+('Administrador General', 'admin',    'Admin1234', 'Gerente',  'admin@sigere.com',  '6621002030', 'Activo'),
+('Carlos Vendedor',       'vendedor', 'Admin1234', 'Vendedor', 'ventas@sigere.com', '6621002031', 'Activo');
 GO
 
 -- Proveedores iniciales
@@ -168,11 +175,11 @@ VALUES
 GO
 
 -- Productos iniciales (varios en stock crítico para probar alertas y CU5)
-INSERT INTO Productos (CLAVE, NOMBRE, DESCRIPCION, CATEGORIA, MARCA, PRECIO_VENTA, COSTO_COMPRA, EXISTENCIA, STOCK_MINIMO, STOCK_MAXIMO, IdProveedor)
+INSERT INTO Productos (CLAVE, NOMBRE, DESCRIPCION, CATEGORIA, MARCA, PRECIO_VENTA, COSTO_COMPRA, EXISTENCIA, STOCK_MINIMO, STOCK_MAXIMO, UBICACION, IdProveedor)
 VALUES
-('REF-001', 'Balatas Delanteras Cerámicas', 'Juego de balatas para sedán compacto', 'Frenos',      'Brembo',   850.00,  520.00,  3, 10, 40, 1),
-('REF-002', 'Filtro de Aceite Sintético',   'Filtro roscado de alta eficiencia',    'Filtros',     'Fram',     165.00,   95.00, 25, 15, 60, 3),
-('REF-003', 'Bujía de Iridio',              'Bujía de larga duración 100,000 km',   'Encendido',   'Bosch',    210.00,  125.00,  4, 12, 50, 2),
-('REF-004', 'Aceite Sintético 5W-30 1L',    'Lubricante motor gasolina',            'Lubricantes', 'Mobil 1',  240.00,  155.00,  6, 10, 48, 3),
-('REF-005', 'Amortiguador Delantero Gas',   'Amortiguador hidráulico reforzado',    'Suspensión',  'Monroe',  1350.00,  890.00, 14,  6, 24, 1);
+('REF-001', 'Balatas Delanteras Cerámicas', 'Juego de balatas para sedán compacto', 'Frenos',      'Brembo',   850.00,  520.00,  3, 10, 40, 'Pasillo A - Estante 1', 1),
+('REF-002', 'Filtro de Aceite Sintético',   'Filtro roscado de alta eficiencia',    'Filtros',     'Fram',     165.00,   95.00, 25, 15, 60, 'Pasillo B - Estante 3', 3),
+('REF-003', 'Bujía de Iridio',              'Bujía de larga duración 100,000 km',   'Encendido',   'Bosch',    210.00,  125.00,  4, 12, 50, 'Pasillo A - Estante 4', 2),
+('REF-004', 'Aceite Sintético 5W-30 1L',    'Lubricante motor gasolina',            'Lubricantes', 'Mobil 1',  240.00,  155.00,  6, 10, 48, 'Pasillo C - Estante 2', 3),
+('REF-005', 'Amortiguador Delantero Gas',   'Amortiguador hidráulico reforzado',    'Suspensión',  'Monroe',  1350.00,  890.00, 14,  6, 24, 'Pasillo D - Estante 1', 1);
 GO
