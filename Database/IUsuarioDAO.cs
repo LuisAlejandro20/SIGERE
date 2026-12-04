@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using SIGERE.Models;
 
 namespace SIGERE.DataAccess
@@ -11,6 +11,7 @@ namespace SIGERE.DataAccess
         int CrearUsuario(Usuario usuario);
         bool ActualizarUsuario(Usuario usuario, string? nuevaPasswordPlano);
         bool CambiarEstatusUsuario(int idUsuario, string nuevoEstatus);
+        bool TieneHistorialOperativo(int idUsuario);
         bool EliminarUsuarioFisico(int idUsuario);
     }
 }

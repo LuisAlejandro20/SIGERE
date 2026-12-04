@@ -211,6 +211,24 @@ namespace SIGERE.DataAccess
             return cmd.ExecuteNonQuery() > 0;
         }
 
+        public bool TieneHistorialOperativo(int idUsuario)
+        {
+            const string query = @"
+                SELECT CASE
+                    WHEN EXISTS (SELECT 1 FROM Ventas WHERE idUsuario = @IdUsuario)
+                      OR EXISTS (SELECT 1 FROM MovimientosInventario WHERE IdUsuario = @IdUsuario)
+                      OR EXISTS (SELECT 1 FROM OrdenesCompra WHERE IdUsuario = @IdUsuario)
+                    THEN 1
+                    ELSE 0
+                END;";
+
+            using SqlConnection conn = ConexionBD.CrearConexion();
+            using SqlCommand cmd = new SqlCommand(query, conn);
+            cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
+            conn.Open();
+            return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        }
+
         public bool EliminarUsuarioFisico(int idUsuario)
         {
             const string query = "DELETE FROM Usuarios WHERE idUsuario = @IdUsuario;";

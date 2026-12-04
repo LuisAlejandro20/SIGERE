@@ -227,9 +227,25 @@ namespace SIGERE.Views
 
             try
             {
-                if (_controller.EliminarUsuario(_idSeleccionado))
+                if (_controller.EliminarUsuario(_idSeleccionado, out bool fueBajaLogica))
                 {
-                    MessageBox.Show("Operación realizada sobre el usuario.", "Completado", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    if (fueBajaLogica)
+                    {
+                        MessageBox.Show(
+                            "El usuario tiene historial operativo; se aplicó baja lógica (Inactivo) para preservar auditoría.",
+                            "Baja Lógica",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        MessageBox.Show(
+                            "Usuario eliminado correctamente del sistema.",
+                            "Usuario Eliminado",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+
                     CargarUsuarios();
                     LimpiarFormulario();
                 }

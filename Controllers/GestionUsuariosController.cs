@@ -80,6 +80,13 @@ namespace SIGERE.Controllers
 
         public bool EliminarUsuario(int idUsuarioObjetivo)
         {
+            return EliminarUsuario(idUsuarioObjetivo, out _);
+        }
+
+        public bool EliminarUsuario(int idUsuarioObjetivo, out bool fueBajaLogica)
+        {
+            fueBajaLogica = false;
+
             if (idUsuarioObjetivo <= 0)
                 throw new ArgumentOutOfRangeException(nameof(idUsuarioObjetivo));
 
@@ -89,12 +96,19 @@ namespace SIGERE.Controllers
                 throw new InvalidOperationException("No puedes eliminar tu propio usuario en sesión.");
             }
 
+            if (_dao.TieneHistorialOperativo(idUsuarioObjetivo))
+            {
+                fueBajaLogica = true;
+                return _dao.CambiarEstatusUsuario(idUsuarioObjetivo, "Inactivo");
+            }
+
             try
             {
                 return _dao.EliminarUsuarioFisico(idUsuarioObjetivo);
             }
             catch (SqlException ex) when (ex.Number == 547)
             {
+                fueBajaLogica = true;
                 return _dao.CambiarEstatusUsuario(idUsuarioObjetivo, "Inactivo");
             }
         }
